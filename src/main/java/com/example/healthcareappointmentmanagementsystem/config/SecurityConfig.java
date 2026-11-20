@@ -144,7 +144,7 @@ public class SecurityConfig {
 
         if (frontendUrl != null && !frontendUrl.trim().isEmpty()) {
             for (String origin : frontendUrl.split(",")) {
-                String trimmed = origin.trim();
+                String trimmed = origin.trim().replaceAll("/+$", "");
                 if (!trimmed.isEmpty() && !allowedOrigins.contains(trimmed)) {
                     allowedOrigins.add(trimmed);
                 }
@@ -158,7 +158,8 @@ public class SecurityConfig {
                 "https://*.onrender.com"
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With", "Origin"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

@@ -105,13 +105,44 @@ function Register() {
         delete submitData.emergencyContact;
         delete submitData.allergies;
         delete submitData.medicalHistory;
+      } else {
+        // Strip empty strings so Jackson does not receive empty string for LocalDate or optional text
+        if (!submitData.dateOfBirth || !submitData.dateOfBirth.trim()) {
+          delete submitData.dateOfBirth;
+        }
+        if (!submitData.address || !submitData.address.trim()) {
+          delete submitData.address;
+        }
+        if (!submitData.emergencyContact || !submitData.emergencyContact.trim()) {
+          delete submitData.emergencyContact;
+        }
+        if (!submitData.allergies || !submitData.allergies.trim()) {
+          delete submitData.allergies;
+        }
+        if (!submitData.medicalHistory || !submitData.medicalHistory.trim()) {
+          delete submitData.medicalHistory;
+        }
       }
 
       const res = await authAPI.register(submitData);
       setRegistrationResult(res);
     } catch (error) {
       console.error('Registration error:', error);
-      const msg = error.response?.data?.message || error.response?.data || 'Registration failed';
+      let msg = error.customMessage;
+      if (!msg) {
+        msg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : null);
+      }
+      if (!msg) {
+        if (error.response?.status === 409) {
+          msg = 'Email is already registered. Please sign in or use another email.';
+        } else if (error.response?.status === 400) {
+          msg = 'Invalid registration details. Please verify your entries.';
+        } else if (error.response?.status >= 500) {
+          msg = 'Healthcare server error during registration. Please try again shortly.';
+        } else {
+          msg = 'Registration failed. Check details or email uniqueness.';
+        }
+      }
       setErrorMessage(typeof msg === 'string' ? msg : 'Registration failed. Check details or email uniqueness.');
     } finally {
       setLoading(false);
@@ -181,10 +212,10 @@ function Register() {
             </div>
 
             <h2 style={{ color: 'var(--primary-dark)', fontSize: '1.6rem', marginBottom: '0.5rem' }}>
-              Patient Registration Successful
+              {formData.role === 'DOCTOR' ? 'Doctor Account Created' : formData.role === 'ADMIN' ? 'Administrator Account Created' : 'Patient Registration Successful'}
             </h2>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', fontSize: '0.95rem' }}>
-              Your account and clinical health record profile have been created.
+              {formData.role === 'PATIENT' ? 'Your account and clinical health record profile have been created.' : 'Your healthcare portal account has been created successfully.'}
             </p>
 
             <div
@@ -489,7 +520,7 @@ function Register() {
                 className="btn btn-primary"
                 style={{ width: '100%', marginTop: '0.75rem', padding: '0.75rem', fontSize: '1rem' }}
               >
-                {loading ? 'Creating Account & Profile...' : 'Complete Patient Registration'}
+                {loading ? 'Creating Account & Profile...' : formData.role === 'PATIENT' ? 'Complete Patient Registration' : 'Complete Account Registration'}
               </button>
             </form>
 

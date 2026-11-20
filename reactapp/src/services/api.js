@@ -1,9 +1,31 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
+// Automatically determine API base URL:
+// 1. If explicit environment variable is set, normalize and use it.
+// 2. In production (deployed on Vercel), fall back to Render production backend.
+// 3. In local development, fall back to localhost:8080.
+const getBaseUrl = () => {
+  let url = process.env.REACT_APP_API_URL || process.env.REACT_APP_API_BASE_URL;
+  if (!url || typeof url !== 'string' || !url.trim()) {
+    url = process.env.NODE_ENV === 'production'
+      ? 'https://careportal-backend-bf5w.onrender.com'
+      : 'http://localhost:8080';
+  }
+  url = url.trim().replace(/\/+$/, '');
+  if (url.endsWith('/api')) {
+    url = url.substring(0, url.length - 4);
+  }
+  return url;
+};
+
+const API_BASE_URL = getBaseUrl();
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 60000, // 60 seconds timeout to accommodate Render free-tier cold-start wakeups
+  headers: {
+    'Content-Type': 'application/json',
+  },
 });
 
 // Request interceptor to add authorization token if available
@@ -16,6 +38,21 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Response interceptor to handle network errors, timeouts, and gateway failures
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.code === 'ECONNABORTED' || (error.message && error.message.toLowerCase().includes('timeout'))) {
+      error.customMessage = 'Server request timed out. The backend service may be spinning up or temporarily unreachable. Please try again in a moment.';
+    } else if (!error.response) {
+      error.customMessage = 'Unable to connect to the healthcare backend. Please verify your connection or ensure the service is running.';
+    } else if (error.response.status === 502 || error.response.status === 503 || error.response.status === 504) {
+      error.customMessage = 'Healthcare backend is currently starting up or temporarily unavailable. Please try again shortly.';
+    }
     return Promise.reject(error);
   }
 );

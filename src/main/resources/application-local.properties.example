@@ -4,7 +4,11 @@
 # (application-local.properties is ignored by .gitignore)
 # ===================================================================
 
-# Local Database Configuration (PostgreSQL)
+# Database Configuration (Neon PostgreSQL or Local PostgreSQL)
+# Option 1: Full Neon connection string
+# DATABASE_URL=postgresql://<user>:<password>@<ep-id>.us-east-2.aws.neon.tech/neondb?sslmode=require
+
+# Option 2: Individual local parameters
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=healthcare_db

@@ -89,7 +89,19 @@ function Login({ onLoginSuccess }) {
       }
     } catch (error) {
       console.error('Login error:', error);
-      const msg = error.response?.data?.message || error.response?.data || 'Invalid email/User ID or password';
+      let msg = error.customMessage;
+      if (!msg) {
+        msg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : null);
+      }
+      if (!msg) {
+        if (error.response?.status === 401) {
+          msg = 'Invalid email/User ID or password';
+        } else if (error.response?.status >= 500) {
+          msg = 'Healthcare server error occurred. Please try again shortly.';
+        } else {
+          msg = 'Login failed. Please check your network connection or credentials.';
+        }
+      }
       setErrorMessage(typeof msg === 'string' ? msg : 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);

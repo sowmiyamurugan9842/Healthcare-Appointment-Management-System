@@ -24,5 +24,5 @@ COPY --from=build /app/target/healthcare-appointment-management-system-0.0.1-SNA
 ENV PORT=8080
 EXPOSE 8080
 
-# Launch the Spring Boot application binding to Render's dynamic PORT
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -Djava.security.egd=file:/dev/./urandom -jar app.jar"]
+# Launch the Spring Boot application binding to Render's dynamic PORT with container memory constraints
+ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=75.0 -Dserver.port=${PORT:-8080} -Djava.security.egd=file:/dev/./urandom -jar app.jar"]

@@ -138,7 +138,19 @@ function PatientRegister() {
       });
     } catch (error) {
       console.error('Failed to register patient profile:', error);
-      const msg = error.response?.data?.message || error.response?.data || 'Failed to create patient profile';
+      let msg = error.customMessage;
+      if (!msg) {
+        msg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : null);
+      }
+      if (!msg) {
+        if (error.response?.status === 409) {
+          msg = 'Email or patient profile is already registered. Please sign in or use another email.';
+        } else if (error.response?.status >= 500) {
+          msg = 'Healthcare server error during patient registration. Please try again shortly.';
+        } else {
+          msg = 'Failed to register patient profile. Check details or email uniqueness.';
+        }
+      }
       setErrorMessage(typeof msg === 'string' ? msg : 'Error processing profile registration.');
     } finally {
       setLoading(false);

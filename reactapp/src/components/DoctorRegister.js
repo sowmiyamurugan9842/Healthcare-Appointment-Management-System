@@ -170,7 +170,19 @@ function DoctorRegister() {
       });
     } catch (error) {
       console.error('Failed to create doctor profile:', error);
-      const msg = error.response?.data?.message || error.response?.data || 'Failed to create doctor profile';
+      let msg = error.customMessage;
+      if (!msg) {
+        msg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : null);
+      }
+      if (!msg) {
+        if (error.response?.status === 409) {
+          msg = 'Email or doctor profile is already registered. Please sign in or use another email.';
+        } else if (error.response?.status >= 500) {
+          msg = 'Healthcare server error during doctor registration. Please try again shortly.';
+        } else {
+          msg = 'Failed to create doctor profile. Check details or email uniqueness.';
+        }
+      }
       setErrorMessage(typeof msg === 'string' ? msg : 'Error processing doctor registration.');
     } finally {
       setLoading(false);

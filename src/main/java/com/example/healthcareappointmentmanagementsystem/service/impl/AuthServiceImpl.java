@@ -80,6 +80,10 @@ public class AuthServiceImpl implements AuthService {
         Long patientProfileId = null;
         if (savedUser.getRole() == Role.PATIENT) {
             LocalDate dob = request.getDateOfBirth() != null ? request.getDateOfBirth() : LocalDate.of(2000, 1, 1);
+            if (dob.isAfter(LocalDate.now()) || dob.isEqual(LocalDate.now())) {
+                throw new com.example.healthcareappointmentmanagementsystem.exception.BadRequestException("Date of birth must be in the past");
+            }
+
             Gender gender = request.getGender() != null ? request.getGender() : Gender.MALE;
             BloodGroup bloodGroup = request.getBloodGroup() != null ? request.getBloodGroup() : BloodGroup.A_POSITIVE;
             String address = (request.getAddress() != null && !request.getAddress().trim().isEmpty())
@@ -88,6 +92,13 @@ public class AuthServiceImpl implements AuthService {
             String emergency = (request.getEmergencyContact() != null && !request.getEmergencyContact().trim().isEmpty())
                     ? request.getEmergencyContact().trim()
                     : (savedUser.getPhoneNumber() != null ? savedUser.getPhoneNumber() : "0000000000");
+
+            if (address.length() > 255) {
+                address = address.substring(0, 255);
+            }
+            if (emergency.length() > 15) {
+                emergency = emergency.substring(0, 15);
+            }
 
             Patient patient = Patient.builder()
                     .user(savedUser)

@@ -41,11 +41,20 @@ public class RegisterRequest {
     private Role role;
 
     // Optional Patient medical profile details (automatically populated during PATIENT registration)
+    @jakarta.validation.constraints.Past(message = "Date of birth must be in the past")
     private java.time.LocalDate dateOfBirth;
+
     private com.example.healthcareappointmentmanagementsystem.entity.Gender gender;
+
     private com.example.healthcareappointmentmanagementsystem.entity.BloodGroup bloodGroup;
+
+    @Size(max = 255, message = "Address cannot exceed 255 characters")
     private String address;
+
+    @Size(max = 15, message = "Emergency contact cannot exceed 15 characters")
     private String emergencyContact;
+
     private String allergies;
+
     private String medicalHistory;
 }

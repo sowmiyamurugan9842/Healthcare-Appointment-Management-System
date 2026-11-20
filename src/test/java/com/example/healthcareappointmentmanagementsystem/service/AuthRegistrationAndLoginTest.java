@@ -211,6 +211,64 @@ class AuthRegistrationAndLoginTest {
     }
 
     @Test
+    @DisplayName("Registration: Throws BadRequestException when date of birth is in the future")
+    void register_futureDateOfBirth_throwsBadRequestException() {
+        RegisterRequest request = RegisterRequest.builder()
+                .firstName("Sarah")
+                .lastName("Jenkins")
+                .email("sarah.future@careportal.com")
+                .password("password123")
+                .phoneNumber("9876543210")
+                .role(Role.PATIENT)
+                .dateOfBirth(LocalDate.now().plusDays(1))
+                .build();
+
+        when(userRepository.existsByEmail(request.getEmail())).thenReturn(false);
+        when(userMapper.toEntity(request)).thenReturn(sampleUser);
+        when(passwordEncoder.encode(any())).thenReturn("encodedPassword123");
+        when(userRepository.save(any())).thenReturn(sampleUser);
+
+        assertThrows(com.example.healthcareappointmentmanagementsystem.exception.BadRequestException.class,
+                () -> authService.register(request));
+        verify(patientRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Registration: Safely truncates address and emergency contact if exceeding max column lengths")
+    void register_longAddressAndEmergency_truncatesSafely() {
+        String veryLongAddress = "A".repeat(300);
+        String veryLongEmergency = "1".repeat(25);
+
+        RegisterRequest request = RegisterRequest.builder()
+                .firstName("Sarah")
+                .lastName("Jenkins")
+                .email("sarah.long@careportal.com")
+                .password("password123")
+                .phoneNumber("9876543210")
+                .role(Role.PATIENT)
+                .dateOfBirth(LocalDate.of(1995, 1, 1))
+                .address(veryLongAddress)
+                .emergencyContact(veryLongEmergency)
+                .build();
+
+        when(userRepository.existsByEmail(request.getEmail())).thenReturn(false);
+        when(userMapper.toEntity(request)).thenReturn(sampleUser);
+        when(passwordEncoder.encode(any())).thenReturn("encodedPassword123");
+        when(userRepository.save(any())).thenReturn(sampleUser);
+        when(patientRepository.save(any(Patient.class))).thenReturn(samplePatient);
+        when(userMapper.toResponse(sampleUser)).thenReturn(UserResponse.builder().id(25L).build());
+
+        UserResponse response = authService.register(request);
+        assertNotNull(response);
+
+        ArgumentCaptor<Patient> patientCaptor = ArgumentCaptor.forClass(Patient.class);
+        verify(patientRepository).save(patientCaptor.capture());
+        Patient captured = patientCaptor.getValue();
+        assertEquals(255, captured.getAddress().length());
+        assertEquals(15, captured.getEmergencyContact().length());
+    }
+
+    @Test
     @DisplayName("Login with Email: Authenticates via email and returns JWT token")
     void login_withEmail_succeeds() {
         LoginRequest request = LoginRequest.builder()
