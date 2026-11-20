@@ -1,15 +1,15 @@
 import axios from 'axios';
 
-// Automatically determine API base URL:
-// 1. If explicit environment variable is set, normalize and use it.
-// 2. In production (deployed on Vercel), fall back to Render production backend.
-// 3. In local development, fall back to localhost:8080.
+// API base URL comes from the REACT_APP_API_URL environment variable
+// (set it in reactapp/.env.local locally and in Vercel → Settings → Environment Variables).
+// Falls back to localhost:8080 only when the variable is missing.
 const getBaseUrl = () => {
   let url = process.env.REACT_APP_API_URL || process.env.REACT_APP_API_BASE_URL;
   if (!url || typeof url !== 'string' || !url.trim()) {
-    url = process.env.NODE_ENV === 'production'
-      ? 'https://careportal-backend-bf5w.onrender.com'
-      : 'http://localhost:8080';
+    if (process.env.NODE_ENV === 'production') {
+      console.error('REACT_APP_API_URL is not set for this build. Set it in Vercel and redeploy.');
+    }
+    url = 'http://localhost:8080';
   }
   url = url.trim().replace(/\/+$/, '');
   if (url.endsWith('/api')) {
