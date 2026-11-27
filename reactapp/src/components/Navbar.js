@@ -158,6 +158,13 @@ function Navbar({ user, onLogout }) {
                     <span>📅</span> All Appointments
                   </Link>
                   <Link
+                    to="/appointments/book"
+                    className={`navbar-link ${isActive('/appointments/book')}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <span>➕</span> Book Visit
+                  </Link>
+                  <Link
                     to="/patient-prescriptions"
                     className={`navbar-link ${isActive('/patient-prescriptions')}`}
                     onClick={() => setMobileMenuOpen(false)}

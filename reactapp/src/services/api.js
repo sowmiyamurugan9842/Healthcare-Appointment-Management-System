@@ -46,6 +46,15 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Saved session is expired/invalid (backend returns 401): clear it and send the user to log in again
+    const requestUrl = error.config?.url || '';
+    if (error.response?.status === 401 && localStorage.getItem('token') && !requestUrl.startsWith('/api/auth/')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login');
+      }
+    }
     if (error.code === 'ECONNABORTED' || (error.message && error.message.toLowerCase().includes('timeout'))) {
       error.customMessage = 'Server request timed out. The backend service may be spinning up or temporarily unreachable. Please try again in a moment.';
     } else if (!error.response) {

@@ -160,7 +160,7 @@ function DoctorList({ user }) {
                 <div>📞 {d.phoneNumber}</div>
               </div>
 
-              {isPatient && (
+              {(isPatient || isAdmin) && (
                 <Link
                   to={`/appointments/book?doctorId=${d.id}&doctorName=${encodeURIComponent(d.fullName)}`}
                   className="btn btn-primary"

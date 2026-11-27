@@ -67,7 +67,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // 4. Validate token and authenticate if no active authentication exists in
         // context
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = this.customUserDetailsService.loadUserByUsername(userEmail);
+            UserDetails userDetails;
+            try {
+                userDetails = this.customUserDetailsService.loadUserByUsername(userEmail);
+            } catch (Exception e) {
+                // Token refers to a user that no longer exists or is disabled: continue unauthenticated (-> 401)
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             if (jwtService.isTokenValid(jwt, userDetails)) {
                 // 5. Build UsernamePasswordAuthenticationToken containing user credentials and
